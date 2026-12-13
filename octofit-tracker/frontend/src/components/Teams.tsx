@@ -1,10 +1,31 @@
-import { useApiData } from '../hooks/useApiData.js';
+import { useEffect, useState } from 'react';
+import { getJson } from '../api/client.js';
 
 type Team = { name: string; mascot?: string; members: string[] };
 type TeamResponse = { teams: Team[] };
 
 export default function Teams() {
-  const { data, error, loading } = useApiData<TeamResponse>('/api/teams');
+  const [data, setData] = useState<TeamResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    getJson<TeamResponse>('/api/teams')
+      .then((result) => {
+        if (active) setData(result);
+      })
+      .catch((cause: unknown) => {
+        if (active) setError(cause instanceof Error ? cause.message : 'An unexpected error occurred');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <section className="card">

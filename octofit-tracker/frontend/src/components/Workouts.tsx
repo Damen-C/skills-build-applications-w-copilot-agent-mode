@@ -1,12 +1,31 @@
-import { useApiData } from '../hooks/useApiData.js';
+import { useEffect, useState } from 'react';
+import { getJson } from '../api/client.js';
 
 type Workout = { title: string; focus?: string; minutes?: number; difficulty?: string; reason?: string };
 type WorkoutResponse = { suggestions: Workout[] };
 
 export default function Workouts() {
-  const { data, error, loading } = useApiData<WorkoutResponse>(
-    `/api/workouts/suggestions/${encodeURIComponent('mona@example.com')}`,
-  );
+  const [data, setData] = useState<WorkoutResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    getJson<WorkoutResponse>(`/api/workouts/suggestions/${encodeURIComponent('mona@example.com')}`)
+      .then((result) => {
+        if (active) setData(result);
+      })
+      .catch((cause: unknown) => {
+        if (active) setError(cause instanceof Error ? cause.message : 'An unexpected error occurred');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <section className="card">
